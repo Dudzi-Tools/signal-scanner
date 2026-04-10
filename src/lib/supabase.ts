@@ -28,6 +28,7 @@ export type Signal = {
   url: string | null;
   source: string | null;
   is_manual: boolean;
+  is_valuable: boolean;
   created_at: string;
 };
 

@@ -10,8 +10,6 @@ export default function Home() {
   const [accounts, setAccounts] = useState<AccountWithSignals[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<string>('all');
-  const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [scanning, setScanning] = useState<string | null>(null);
 
   useEffect(() => {
     loadAccounts();
@@ -47,42 +45,6 @@ export default function Home() {
 
     setAccounts(accountsWithSignals);
     setLoading(false);
-  }
-
-  async function scanAccount(accountId: string, accountName: string) {
-    setScanning(accountId);
-    try {
-      const response = await fetch('/api/scan', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ accountId, accountName })
-      });
-      const result = await response.json();
-      if (response.ok) {
-        alert(`Scan complete! Found ${result.found} results, ${result.new} new signals.`);
-        loadAccounts();
-      } else {
-        alert('Scan error: ' + (result.error || 'Unknown error'));
-      }
-    } catch (error) {
-      console.error('Scan error:', error);
-      alert('Failed to scan');
-    }
-    setScanning(null);
-  }
-
-  async function togglePause(accountId: string, currentStatus: string) {
-    const newStatus = currentStatus === 'paused' ? 'resolved' : 'paused';
-    const { error } = await supabase
-      .from('accounts')
-      .update({ status: newStatus })
-      .eq('id', accountId);
-
-    if (!error) {
-      setAccounts(accounts.map(a =>
-        a.id === accountId ? { ...a, status: newStatus } : a
-      ));
-    }
   }
 
   const filteredAccounts = accounts.filter(account => {
@@ -208,21 +170,20 @@ export default function Home() {
             </Link>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-2">
             {filteredAccounts.map(account => (
-              <div
+              <Link
                 key={account.id}
-                className="rounded-xl overflow-hidden"
-                style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)' }}
+                href={`/accounts/${account.id}`}
+                className="block rounded-xl p-4 transition-all hover:scale-[1.01]"
+                style={{
+                  background: 'var(--card-bg)',
+                  border: '1px solid var(--card-border)'
+                }}
               >
-                {/* Account Header - Clickable */}
-                <div
-                  className="p-4 cursor-pointer hover:bg-opacity-80 transition-colors flex justify-between items-center"
-                  onClick={() => setExpandedId(expandedId === account.id ? null : account.id)}
-                  style={{ background: expandedId === account.id ? 'rgba(124, 58, 237, 0.1)' : 'transparent' }}
-                >
+                <div className="flex items-center justify-between">
                   <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-lg flex items-center justify-center text-white font-bold"
+                    <div className="w-12 h-12 rounded-lg flex items-center justify-center text-white font-bold text-lg"
                       style={{ background: account.status === 'paused' ? 'var(--muted)' : 'var(--primary)' }}>
                       {account.name.charAt(0).toUpperCase()}
                     </div>
@@ -235,26 +196,13 @@ export default function Home() {
                           </span>
                         )}
                       </div>
-                      <div className="flex gap-4 text-sm" style={{ color: 'var(--muted)' }}>
-                        {account.domain && (
-                          <a href={`https://${account.domain}`} target="_blank" rel="noopener noreferrer"
-                            className="hover:underline" style={{ color: 'var(--accent)' }}
-                            onClick={(e) => e.stopPropagation()}>
-                            {account.domain}
-                          </a>
-                        )}
-                        {account.hq && <span>{account.hq}</span>}
-                        {account.linkedin_url && (
-                          <a href={account.linkedin_url} target="_blank" rel="noopener noreferrer"
-                            className="hover:underline" style={{ color: 'var(--accent)' }}
-                            onClick={(e) => e.stopPropagation()}>
-                            LinkedIn
-                          </a>
-                        )}
+                      <div className="flex gap-3 text-sm" style={{ color: 'var(--muted)' }}>
+                        {account.domain && <span>{account.domain}</span>}
+                        {account.hq && <span>• {account.hq}</span>}
                       </div>
                     </div>
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-4">
                     <span className="px-3 py-1 rounded-full text-xs font-medium"
                       style={{
                         background: account.tier === 'tier1' ? 'rgba(168, 85, 247, 0.2)' :
@@ -270,94 +218,19 @@ export default function Home() {
                        account.tier === 'tier2' ? 'Tier 2' :
                        account.tier === 'tier3' ? 'Tier 3' : 'Unknown'}
                     </span>
-                    <div className="flex items-center gap-2 px-3 py-1 rounded-full text-xs"
-                      style={{ background: account.signals.length > 0 ? 'rgba(16, 185, 129, 0.2)' : 'rgba(107, 114, 128, 0.2)' }}>
-                      <span style={{ color: account.signals.length > 0 ? 'var(--success)' : 'var(--muted)' }}>
-                        {account.signals.length} signals
-                      </span>
+                    <div className="flex items-center gap-2 px-3 py-1 rounded-full text-sm font-medium"
+                      style={{
+                        background: account.signals.length > 0 ? 'rgba(16, 185, 129, 0.2)' : 'rgba(107, 114, 128, 0.2)',
+                        color: account.signals.length > 0 ? 'var(--success)' : 'var(--muted)'
+                      }}>
+                      {account.signals.length} signal{account.signals.length !== 1 ? 's' : ''}
                     </div>
-                    <svg className={`w-5 h-5 transition-transform ${expandedId === account.id ? 'rotate-180' : ''}`}
-                      style={{ color: 'var(--muted)' }}
-                      fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                    <svg className="w-5 h-5" style={{ color: 'var(--muted)' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                     </svg>
                   </div>
                 </div>
-
-                {/* Expanded Content */}
-                {expandedId === account.id && (
-                  <div className="p-4 border-t" style={{ borderColor: 'var(--card-border)' }}>
-                    {/* Action Buttons */}
-                    <div className="flex gap-2 mb-4">
-                      <button
-                        onClick={() => scanAccount(account.id, account.name)}
-                        disabled={scanning === account.id}
-                        className="px-4 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-50"
-                        style={{ background: 'var(--success)', color: 'white' }}
-                      >
-                        {scanning === account.id ? 'Scanning...' : 'Scan Now'}
-                      </button>
-                      <button
-                        onClick={() => togglePause(account.id, account.status)}
-                        className="px-4 py-2 rounded-lg text-sm font-medium transition-colors"
-                        style={{ background: account.status === 'paused' ? 'var(--accent)' : 'var(--warning)', color: account.status === 'paused' ? 'white' : 'black' }}
-                      >
-                        {account.status === 'paused' ? 'Resume' : 'Pause'}
-                      </button>
-                      <Link
-                        href={`/accounts?edit=${account.id}`}
-                        className="px-4 py-2 rounded-lg text-sm font-medium transition-colors"
-                        style={{ background: 'var(--card-border)', color: 'var(--foreground)' }}
-                      >
-                        Edit
-                      </Link>
-                    </div>
-
-                    {/* Signals */}
-                    {account.signals.length > 0 ? (
-                      <div className="space-y-2">
-                        <h3 className="text-sm font-medium mb-2" style={{ color: 'var(--muted)' }}>
-                          Recent Signals
-                        </h3>
-                        {account.signals.slice(0, 5).map(signal => (
-                          <div key={signal.id} className="flex items-start gap-4 text-sm p-3 rounded-lg"
-                            style={{ background: 'var(--background)' }}>
-                            <div className="flex-1">
-                              <div className="font-medium text-white">{signal.title || signal.signal_type}</div>
-                              <div style={{ color: 'var(--muted)' }}>
-                                <span className="capitalize">{signal.source}</span>
-                                {' • '}Found {new Date(signal.date_found).toLocaleDateString()}
-                                {signal.date_posted && ` • Posted ${new Date(signal.date_posted).toLocaleDateString()}`}
-                              </div>
-                            </div>
-                            {signal.url && (
-                              <a href={signal.url} target="_blank" rel="noopener noreferrer"
-                                className="px-3 py-1 rounded text-sm"
-                                style={{ background: 'var(--primary)', color: 'white' }}>
-                                View
-                              </a>
-                            )}
-                            {signal.is_manual && (
-                              <span className="text-xs px-2 py-1 rounded" style={{ background: 'var(--warning)', color: 'black' }}>
-                                Manual
-                              </span>
-                            )}
-                          </div>
-                        ))}
-                        {account.signals.length > 5 && (
-                          <div className="text-sm" style={{ color: 'var(--muted)' }}>
-                            +{account.signals.length - 5} more signals
-                          </div>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="text-sm" style={{ color: 'var(--muted)' }}>
-                        No signals found yet. Click "Scan Now" to search for signals.
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
+              </Link>
             ))}
           </div>
         )}
