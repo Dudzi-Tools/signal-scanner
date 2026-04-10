@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
+import { Suspense, useEffect, useState, useRef } from 'react';
 import { supabase, Account } from '@/lib/supabase';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 
-export default function AccountsPage() {
+function AccountsContent() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
   const [newAccountName, setNewAccountName] = useState('');
@@ -184,7 +184,7 @@ export default function AccountsPage() {
   }
 
   return (
-    <div className="min-h-screen" style={{ background: 'var(--background)' }}>
+    <>
       {/* Header */}
       <header style={{ background: 'var(--card-bg)', borderBottom: '1px solid var(--card-border)' }}>
         <div className="max-w-7xl mx-auto px-4 py-4">
@@ -419,6 +419,16 @@ export default function AccountsPage() {
           )}
         </div>
       </main>
+    </>
+  );
+}
+
+export default function AccountsPage() {
+  return (
+    <div className="min-h-screen" style={{ background: 'var(--background)' }}>
+      <Suspense fallback={<div className="p-8 text-center" style={{ color: 'var(--muted)' }}>Loading...</div>}>
+        <AccountsContent />
+      </Suspense>
     </div>
   );
 }
