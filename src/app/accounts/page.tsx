@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { supabase, Account } from '@/lib/supabase';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 
 export default function AccountsPage() {
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -14,10 +15,21 @@ export default function AccountsPage() {
   const [importing, setImporting] = useState(false);
   const [resolving, setResolving] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const searchParams = useSearchParams();
 
   useEffect(() => {
     loadAccounts();
   }, []);
+
+  useEffect(() => {
+    const editId = searchParams.get('edit');
+    if (editId && accounts.length > 0) {
+      const account = accounts.find(a => a.id === editId);
+      if (account) {
+        startEdit(account);
+      }
+    }
+  }, [searchParams, accounts]);
 
   async function loadAccounts() {
     setLoading(true);
@@ -51,7 +63,6 @@ export default function AccountsPage() {
     } else if (data) {
       setAccounts([...accounts, data]);
       setNewAccountName('');
-      // Auto-resolve the new account
       resolveAccount(data.id, data.name);
     }
     setAdding(false);
@@ -68,10 +79,10 @@ export default function AccountsPage() {
 
       if (response.ok) {
         const result = await response.json();
-        // Update the account in state
         setAccounts(accounts.map(a =>
           a.id === id ? { ...a, ...result.account, status: 'resolved' } : a
         ));
+        loadAccounts();
       }
     } catch (error) {
       console.error('Error resolving account:', error);
@@ -87,12 +98,10 @@ export default function AccountsPage() {
     const text = await file.text();
     const lines = text.split('\n').filter(line => line.trim());
 
-    // Skip header row if it looks like one
     const startIndex = lines[0]?.toLowerCase().includes('name') ||
                        lines[0]?.toLowerCase().includes('company') ? 1 : 0;
 
     const names = lines.slice(startIndex).map(line => {
-      // Handle CSV with commas - take first column
       const parts = line.split(',');
       return parts[0].trim().replace(/^["']|["']$/g, '');
     }).filter(name => name);
@@ -103,7 +112,6 @@ export default function AccountsPage() {
       return;
     }
 
-    // Insert all accounts
     const { data, error } = await supabase
       .from('accounts')
       .insert(names.map(name => ({ name, status: 'pending' })))
@@ -176,16 +184,16 @@ export default function AccountsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen" style={{ background: 'var(--background)' }}>
       {/* Header */}
-      <header className="bg-white shadow-sm border-b">
+      <header style={{ background: 'var(--card-bg)', borderBottom: '1px solid var(--card-border)' }}>
         <div className="max-w-7xl mx-auto px-4 py-4">
           <div className="flex justify-between items-center">
             <div className="flex items-center gap-4">
-              <Link href="/" className="text-gray-500 hover:text-gray-700">
+              <Link href="/" style={{ color: 'var(--muted)' }} className="hover:text-white transition-colors">
                 &larr; Dashboard
               </Link>
-              <h1 className="text-2xl font-bold text-gray-900">Manage Accounts</h1>
+              <h1 className="text-xl font-bold text-white">Manage Accounts</h1>
             </div>
           </div>
         </div>
@@ -193,8 +201,8 @@ export default function AccountsPage() {
 
       <main className="max-w-7xl mx-auto px-4 py-8">
         {/* Add Account Form */}
-        <div className="bg-white rounded-lg shadow p-6 mb-6">
-          <h2 className="text-lg font-semibold mb-4">Add Account</h2>
+        <div className="rounded-xl p-6 mb-6" style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)' }}>
+          <h2 className="text-lg font-semibold text-white mb-4">Add Account</h2>
 
           <form onSubmit={addAccount} className="flex gap-4 mb-4">
             <input
@@ -202,20 +210,26 @@ export default function AccountsPage() {
               value={newAccountName}
               onChange={(e) => setNewAccountName(e.target.value)}
               placeholder="Enter company name..."
-              className="flex-1 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="flex-1 px-4 py-2 rounded-lg focus:outline-none focus:ring-2"
+              style={{
+                background: 'var(--background)',
+                border: '1px solid var(--card-border)',
+                color: 'var(--foreground)'
+              }}
             />
             <button
               type="submit"
               disabled={adding || !newAccountName.trim()}
-              className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
+              className="px-6 py-2 rounded-lg font-medium disabled:opacity-50 transition-colors"
+              style={{ background: 'var(--primary)', color: 'white' }}
             >
               {adding ? 'Adding...' : 'Add Account'}
             </button>
           </form>
 
-          <div className="border-t pt-4">
-            <h3 className="text-sm font-medium text-gray-700 mb-2">Bulk Import (CSV)</h3>
-            <p className="text-sm text-gray-500 mb-2">
+          <div className="pt-4" style={{ borderTop: '1px solid var(--card-border)' }}>
+            <h3 className="text-sm font-medium text-white mb-2">Bulk Import (CSV)</h3>
+            <p className="text-sm mb-2" style={{ color: 'var(--muted)' }}>
               Upload a CSV file with company names. First column should contain company names.
             </p>
             <input
@@ -224,79 +238,85 @@ export default function AccountsPage() {
               accept=".csv,.txt"
               onChange={handleFileUpload}
               disabled={importing}
-              className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+              className="block w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:cursor-pointer"
+              style={{ color: 'var(--muted)' }}
             />
-            {importing && <p className="text-sm text-blue-600 mt-2">Importing accounts...</p>}
+            {importing && <p className="text-sm mt-2" style={{ color: 'var(--accent)' }}>Importing accounts...</p>}
           </div>
         </div>
 
         {/* Accounts List */}
-        <div className="bg-white rounded-lg shadow">
-          <div className="p-4 border-b">
-            <h2 className="text-lg font-semibold">
+        <div className="rounded-xl overflow-hidden" style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)' }}>
+          <div className="p-4" style={{ borderBottom: '1px solid var(--card-border)' }}>
+            <h2 className="text-lg font-semibold text-white">
               Accounts ({accounts.length})
             </h2>
           </div>
 
           {loading ? (
-            <div className="p-8 text-center text-gray-500">Loading...</div>
+            <div className="p-8 text-center" style={{ color: 'var(--muted)' }}>Loading...</div>
           ) : accounts.length === 0 ? (
-            <div className="p-8 text-center text-gray-500">
+            <div className="p-8 text-center" style={{ color: 'var(--muted)' }}>
               No accounts yet. Add one above or import from CSV.
             </div>
           ) : (
-            <div className="divide-y">
+            <div>
               {accounts.map(account => (
-                <div key={account.id} className="p-4">
+                <div key={account.id} className="p-4" style={{ borderBottom: '1px solid var(--card-border)' }}>
                   {editingId === account.id ? (
                     // Edit Mode
                     <div className="space-y-3">
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
+                          <label className="block text-sm font-medium text-white mb-1">Name</label>
                           <input
                             type="text"
                             value={editForm.name || ''}
                             onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
-                            className="w-full px-3 py-2 border rounded-lg"
+                            className="w-full px-3 py-2 rounded-lg"
+                            style={{ background: 'var(--background)', border: '1px solid var(--card-border)', color: 'var(--foreground)' }}
                           />
                         </div>
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-1">Domain</label>
+                          <label className="block text-sm font-medium text-white mb-1">Domain</label>
                           <input
                             type="text"
                             value={editForm.domain || ''}
                             onChange={(e) => setEditForm({ ...editForm, domain: e.target.value })}
                             placeholder="example.com"
-                            className="w-full px-3 py-2 border rounded-lg"
+                            className="w-full px-3 py-2 rounded-lg"
+                            style={{ background: 'var(--background)', border: '1px solid var(--card-border)', color: 'var(--foreground)' }}
                           />
                         </div>
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-1">LinkedIn URL</label>
+                          <label className="block text-sm font-medium text-white mb-1">LinkedIn URL</label>
                           <input
                             type="text"
                             value={editForm.linkedin_url || ''}
                             onChange={(e) => setEditForm({ ...editForm, linkedin_url: e.target.value })}
                             placeholder="https://linkedin.com/company/..."
-                            className="w-full px-3 py-2 border rounded-lg"
+                            className="w-full px-3 py-2 rounded-lg"
+                            style={{ background: 'var(--background)', border: '1px solid var(--card-border)', color: 'var(--foreground)' }}
                           />
                         </div>
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-1">Headquarters</label>
+                          <label className="block text-sm font-medium text-white mb-1">Headquarters</label>
                           <input
                             type="text"
                             value={editForm.hq || ''}
                             onChange={(e) => setEditForm({ ...editForm, hq: e.target.value })}
                             placeholder="City, State"
-                            className="w-full px-3 py-2 border rounded-lg"
+                            className="w-full px-3 py-2 rounded-lg"
+                            style={{ background: 'var(--background)', border: '1px solid var(--card-border)', color: 'var(--foreground)' }}
                           />
                         </div>
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-1">Tier</label>
+                          <label className="block text-sm font-medium text-white mb-1">Tier</label>
                           <select
                             value={editForm.tier || 'unknown'}
                             onChange={(e) => setEditForm({ ...editForm, tier: e.target.value })}
-                            className="w-full px-3 py-2 border rounded-lg"
+                            className="w-full px-3 py-2 rounded-lg"
+                            style={{ background: 'var(--background)', border: '1px solid var(--card-border)', color: 'var(--foreground)' }}
                           >
                             <option value="tier1">Tier 1</option>
                             <option value="tier2">Tier 2</option>
@@ -308,13 +328,15 @@ export default function AccountsPage() {
                       <div className="flex gap-2">
                         <button
                           onClick={saveEdit}
-                          className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700"
+                          className="px-4 py-2 rounded-lg text-sm font-medium"
+                          style={{ background: 'var(--success)', color: 'white' }}
                         >
                           Save
                         </button>
                         <button
                           onClick={() => { setEditingId(null); setEditForm({}); }}
-                          className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300"
+                          className="px-4 py-2 rounded-lg text-sm font-medium"
+                          style={{ background: 'var(--card-border)', color: 'var(--foreground)' }}
                         >
                           Cancel
                         </button>
@@ -323,29 +345,44 @@ export default function AccountsPage() {
                   ) : (
                     // View Mode
                     <div className="flex items-center justify-between">
-                      <div>
-                        <div className="flex items-center gap-3">
-                          <span className="font-medium text-gray-900">{account.name}</span>
-                          <span className={`px-2 py-0.5 rounded text-xs ${
-                            account.status === 'resolved' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
-                          }`}>
-                            {account.status}
-                          </span>
-                          <span className={`px-2 py-0.5 rounded text-xs ${
-                            account.tier === 'tier1' ? 'bg-purple-100 text-purple-800' :
-                            account.tier === 'tier2' ? 'bg-blue-100 text-blue-800' :
-                            account.tier === 'tier3' ? 'bg-green-100 text-green-800' :
-                            'bg-gray-100 text-gray-800'
-                          }`}>
-                            {account.tier === 'tier1' ? 'Tier 1' :
-                             account.tier === 'tier2' ? 'Tier 2' :
-                             account.tier === 'tier3' ? 'Tier 3' : 'Unknown'}
-                          </span>
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-lg flex items-center justify-center text-white font-bold"
+                          style={{ background: 'var(--primary)' }}>
+                          {account.name.charAt(0).toUpperCase()}
                         </div>
-                        <div className="text-sm text-gray-500 mt-1">
-                          {account.domain && <span className="mr-4">{account.domain}</span>}
-                          {account.hq && <span className="mr-4">{account.hq}</span>}
-                          {account.linkedin_url && <span>LinkedIn</span>}
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium text-white">{account.name}</span>
+                            <span className="px-2 py-0.5 rounded text-xs"
+                              style={{
+                                background: account.status === 'resolved' ? 'rgba(16, 185, 129, 0.2)' :
+                                           account.status === 'paused' ? 'rgba(245, 158, 11, 0.2)' :
+                                           'rgba(107, 114, 128, 0.2)',
+                                color: account.status === 'resolved' ? 'var(--success)' :
+                                       account.status === 'paused' ? 'var(--warning)' :
+                                       'var(--muted)'
+                              }}>
+                              {account.status}
+                            </span>
+                            <span className="px-2 py-0.5 rounded text-xs"
+                              style={{
+                                background: account.tier === 'tier1' ? 'rgba(168, 85, 247, 0.2)' :
+                                           account.tier === 'tier2' ? 'rgba(6, 182, 212, 0.2)' :
+                                           'rgba(107, 114, 128, 0.2)',
+                                color: account.tier === 'tier1' ? '#a855f7' :
+                                       account.tier === 'tier2' ? 'var(--accent)' :
+                                       'var(--muted)'
+                              }}>
+                              {account.tier === 'tier1' ? 'Tier 1' :
+                               account.tier === 'tier2' ? 'Tier 2' :
+                               account.tier === 'tier3' ? 'Tier 3' : 'Unknown'}
+                            </span>
+                          </div>
+                          <div className="text-sm mt-1" style={{ color: 'var(--muted)' }}>
+                            {account.domain && <span className="mr-4">{account.domain}</span>}
+                            {account.hq && <span className="mr-4">{account.hq}</span>}
+                            {account.linkedin_url && <span>LinkedIn</span>}
+                          </div>
                         </div>
                       </div>
                       <div className="flex gap-2">
@@ -353,20 +390,23 @@ export default function AccountsPage() {
                           <button
                             onClick={() => resolveAccount(account.id, account.name)}
                             disabled={resolving === account.id}
-                            className="px-3 py-1 text-sm bg-blue-100 text-blue-700 rounded hover:bg-blue-200 disabled:opacity-50"
+                            className="px-3 py-1 text-sm rounded-lg disabled:opacity-50"
+                            style={{ background: 'var(--accent)', color: 'white' }}
                           >
                             {resolving === account.id ? 'Resolving...' : 'Resolve'}
                           </button>
                         )}
                         <button
                           onClick={() => startEdit(account)}
-                          className="px-3 py-1 text-sm bg-gray-100 text-gray-700 rounded hover:bg-gray-200"
+                          className="px-3 py-1 text-sm rounded-lg"
+                          style={{ background: 'var(--card-border)', color: 'var(--foreground)' }}
                         >
                           Edit
                         </button>
                         <button
                           onClick={() => deleteAccount(account.id)}
-                          className="px-3 py-1 text-sm bg-red-100 text-red-700 rounded hover:bg-red-200"
+                          className="px-3 py-1 text-sm rounded-lg"
+                          style={{ background: 'rgba(239, 68, 68, 0.2)', color: 'var(--danger)' }}
                         >
                           Delete
                         </button>

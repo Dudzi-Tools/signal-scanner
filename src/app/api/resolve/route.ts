@@ -17,7 +17,6 @@ export async function POST(request: NextRequest) {
     const serperApiKey = process.env.SERPER_API_KEY;
 
     if (!serperApiKey || serperApiKey === 'your_serper_api_key_here') {
-      // No API key - just mark as resolved with empty data
       await supabase
         .from('accounts')
         .update({ status: 'resolved', updated_at: new Date().toISOString() })
@@ -29,8 +28,8 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // Search for company info using Serper
-    const searchQuery = `${companyName} company website linkedin headquarters`;
+    // Search for company website and info
+    const searchQuery = `${companyName} official website`;
 
     const response = await fetch('https://google.serper.dev/search', {
       method: 'POST',
@@ -51,60 +50,106 @@ export async function POST(request: NextRequest) {
     const data = await response.json();
     const results = data.organic || [];
 
-    // Extract company info from search results
     let domain: string | null = null;
     let linkedinUrl: string | null = null;
     let hq: string | null = null;
+
+    // Common sites to skip when looking for company domain
+    const skipDomains = [
+      'linkedin.com', 'wikipedia.org', 'twitter.com', 'facebook.com',
+      'crunchbase.com', 'glassdoor.com', 'bloomberg.com', 'reuters.com',
+      'youtube.com', 'github.com', 'medium.com', 'forbes.com', 'wsj.com',
+      'techcrunch.com', 'businessinsider.com', 'instagram.com', 'tiktok.com',
+      'g2.com', 'capterra.com', 'trustradius.com', 'gartner.com', 'yelp.com'
+    ];
+
+    // Normalize company name for matching
+    const normalizedCompany = companyName.toLowerCase()
+      .replace(/[^a-z0-9]/g, '')
+      .replace(/inc|llc|ltd|corp|corporation|company|co$/g, '');
 
     for (const result of results) {
       const link = result.link || '';
       const snippet = result.snippet || '';
       const title = result.title || '';
 
-      // Find LinkedIn URL
+      // Extract LinkedIn URL
       if (!linkedinUrl && link.includes('linkedin.com/company')) {
-        linkedinUrl = link;
+        linkedinUrl = link.split('?')[0]; // Remove query params
       }
 
-      // Find company domain (skip social media and common sites)
-      if (!domain && !link.includes('linkedin.com') && !link.includes('wikipedia.org') &&
-          !link.includes('twitter.com') && !link.includes('facebook.com') &&
-          !link.includes('crunchbase.com') && !link.includes('glassdoor.com')) {
+      // Find company domain - be more lenient
+      if (!domain) {
         try {
           const url = new URL(link);
-          // Check if the domain might be the company's
-          const hostParts = url.hostname.replace('www.', '').split('.');
-          const companyLower = companyName.toLowerCase().replace(/[^a-z0-9]/g, '');
-          const hostLower = hostParts[0].toLowerCase();
+          const hostname = url.hostname.replace('www.', '').toLowerCase();
 
-          if (hostLower.includes(companyLower) || companyLower.includes(hostLower)) {
-            domain = url.hostname.replace('www.', '');
+          // Skip social media and common sites
+          const shouldSkip = skipDomains.some(skip => hostname.includes(skip));
+
+          if (!shouldSkip) {
+            // Check if this could be the company's domain
+            const hostBase = hostname.split('.')[0];
+
+            // Match if:
+            // 1. Host contains company name (or vice versa)
+            // 2. Title suggests it's the official site
+            const nameMatch = hostBase.includes(normalizedCompany) ||
+                             normalizedCompany.includes(hostBase) ||
+                             hostBase.replace(/[^a-z0-9]/g, '').includes(normalizedCompany.substring(0, 5));
+
+            const titleSuggestsOfficial = title.toLowerCase().includes(companyName.toLowerCase()) ||
+                                         title.toLowerCase().includes('official') ||
+                                         title.toLowerCase().includes('home');
+
+            if (nameMatch || (titleSuggestsOfficial && results.indexOf(result) < 3)) {
+              domain = hostname;
+            }
           }
         } catch {
           // Invalid URL, skip
         }
       }
 
-      // Try to find headquarters from snippet
+      // Extract headquarters from snippets
       if (!hq) {
         const hqPatterns = [
-          /headquartered in ([^.]+)/i,
-          /headquarters:?\s*([^.]+)/i,
-          /based in ([^.]+)/i,
-          /located in ([^.]+)/i
+          /headquartered in ([^.,]+)/i,
+          /headquarters[:\s]+([^.,]+)/i,
+          /based in ([^.,]+)/i,
+          /located in ([^.,]+)/i,
+          /([A-Z][a-z]+(?:,\s*[A-Z]{2})?)\s*(?:headquarters|based)/i
         ];
 
+        const textToSearch = snippet + ' ' + title;
         for (const pattern of hqPatterns) {
-          const match = snippet.match(pattern) || title.match(pattern);
+          const match = textToSearch.match(pattern);
           if (match) {
-            hq = match[1].trim().substring(0, 100); // Limit length
+            hq = match[1].trim().substring(0, 100);
             break;
           }
         }
       }
     }
 
-    // Update the account in database
+    // If we still don't have a domain, try the first non-skipped result
+    if (!domain && results.length > 0) {
+      for (const result of results.slice(0, 3)) {
+        try {
+          const url = new URL(result.link);
+          const hostname = url.hostname.replace('www.', '').toLowerCase();
+          const shouldSkip = skipDomains.some(skip => hostname.includes(skip));
+          if (!shouldSkip) {
+            domain = hostname;
+            break;
+          }
+        } catch {
+          continue;
+        }
+      }
+    }
+
+    // Update the account
     const updateData: Record<string, unknown> = {
       status: 'resolved',
       updated_at: new Date().toISOString()
@@ -121,7 +166,10 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       account: updateData,
-      searchResults: results.length
+      searchResults: results.length,
+      foundDomain: !!domain,
+      foundLinkedIn: !!linkedinUrl,
+      foundHQ: !!hq
     });
 
   } catch (error) {

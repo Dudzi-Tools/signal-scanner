@@ -120,16 +120,16 @@ export default function SignalsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen" style={{ background: 'var(--background)' }}>
       {/* Header */}
-      <header className="bg-white shadow-sm border-b">
+      <header style={{ background: 'var(--card-bg)', borderBottom: '1px solid var(--card-border)' }}>
         <div className="max-w-7xl mx-auto px-4 py-4">
           <div className="flex justify-between items-center">
             <div className="flex items-center gap-4">
-              <Link href="/" className="text-gray-500 hover:text-gray-700">
+              <Link href="/" style={{ color: 'var(--muted)' }} className="hover:text-white transition-colors">
                 &larr; Dashboard
               </Link>
-              <h1 className="text-2xl font-bold text-gray-900">Signals</h1>
+              <h1 className="text-xl font-bold text-white">Signals</h1>
             </div>
           </div>
         </div>
@@ -139,16 +139,17 @@ export default function SignalsPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Add Manual Signal Form */}
           <div className="lg:col-span-1">
-            <div className="bg-white rounded-lg shadow p-6 sticky top-4">
-              <h2 className="text-lg font-semibold mb-4">Add Manual Signal</h2>
+            <div className="rounded-xl p-6 sticky top-4" style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)' }}>
+              <h2 className="text-lg font-semibold text-white mb-4">Add Manual Signal</h2>
               <form onSubmit={addSignal} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Account</label>
+                  <label className="block text-sm font-medium text-white mb-1">Account</label>
                   <select
                     value={form.account_id}
                     onChange={(e) => setForm({ ...form, account_id: e.target.value })}
                     required
-                    className="w-full px-3 py-2 border rounded-lg"
+                    className="w-full px-3 py-2 rounded-lg"
+                    style={{ background: 'var(--background)', border: '1px solid var(--card-border)', color: 'var(--foreground)' }}
                   >
                     <option value="">Select account...</option>
                     {accounts.map(a => (
@@ -158,11 +159,12 @@ export default function SignalsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Signal Type</label>
+                  <label className="block text-sm font-medium text-white mb-1">Signal Type</label>
                   <select
                     value={form.signal_type}
                     onChange={(e) => setForm({ ...form, signal_type: e.target.value })}
-                    className="w-full px-3 py-2 border rounded-lg"
+                    className="w-full px-3 py-2 rounded-lg"
+                    style={{ background: 'var(--background)', border: '1px solid var(--card-border)', color: 'var(--foreground)' }}
                   >
                     <option value="news">News</option>
                     <option value="blog">Blog</option>
@@ -177,51 +179,55 @@ export default function SignalsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Title / Description</label>
+                  <label className="block text-sm font-medium text-white mb-1">Title / Description</label>
                   <input
                     type="text"
                     value={form.title}
                     onChange={(e) => setForm({ ...form, title: e.target.value })}
                     required
                     placeholder="What did you find?"
-                    className="w-full px-3 py-2 border rounded-lg"
+                    className="w-full px-3 py-2 rounded-lg"
+                    style={{ background: 'var(--background)', border: '1px solid var(--card-border)', color: 'var(--foreground)' }}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">URL (optional)</label>
+                  <label className="block text-sm font-medium text-white mb-1">URL (optional)</label>
                   <input
                     type="url"
                     value={form.url}
                     onChange={(e) => setForm({ ...form, url: e.target.value })}
                     placeholder="https://..."
-                    className="w-full px-3 py-2 border rounded-lg"
+                    className="w-full px-3 py-2 rounded-lg"
+                    style={{ background: 'var(--background)', border: '1px solid var(--card-border)', color: 'var(--foreground)' }}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Date Posted (optional)</label>
+                  <label className="block text-sm font-medium text-white mb-1">Date Posted (optional)</label>
                   <input
                     type="date"
                     value={form.date_posted}
                     onChange={(e) => setForm({ ...form, date_posted: e.target.value })}
-                    className="w-full px-3 py-2 border rounded-lg"
+                    className="w-full px-3 py-2 rounded-lg"
+                    style={{ background: 'var(--background)', border: '1px solid var(--card-border)', color: 'var(--foreground)' }}
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={adding || !form.account_id || !form.title}
-                  className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
+                  className="w-full px-4 py-2 rounded-lg font-medium disabled:opacity-50 transition-colors"
+                  style={{ background: 'var(--primary)', color: 'white' }}
                 >
                   {adding ? 'Adding...' : 'Add Signal'}
                 </button>
               </form>
 
               {/* Quick Scan */}
-              <div className="mt-6 pt-6 border-t">
-                <h3 className="text-sm font-medium text-gray-700 mb-2">Quick Scan Account</h3>
-                <p className="text-xs text-gray-500 mb-3">
+              <div className="mt-6 pt-6" style={{ borderTop: '1px solid var(--card-border)' }}>
+                <h3 className="text-sm font-medium text-white mb-2">Quick Scan Account</h3>
+                <p className="text-xs mb-3" style={{ color: 'var(--muted)' }}>
                   Run an automated scan for one account
                 </p>
                 <select
@@ -233,7 +239,8 @@ export default function SignalsPage() {
                     }
                   }}
                   disabled={!!scanning}
-                  className="w-full px-3 py-2 border rounded-lg"
+                  className="w-full px-3 py-2 rounded-lg"
+                  style={{ background: 'var(--background)', border: '1px solid var(--card-border)', color: 'var(--foreground)' }}
                 >
                   <option value="">
                     {scanning ? 'Scanning...' : 'Select account to scan...'}
@@ -248,35 +255,36 @@ export default function SignalsPage() {
 
           {/* Signals List */}
           <div className="lg:col-span-2">
-            <div className="bg-white rounded-lg shadow">
-              <div className="p-4 border-b">
-                <h2 className="text-lg font-semibold">Recent Signals ({signals.length})</h2>
+            <div className="rounded-xl overflow-hidden" style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)' }}>
+              <div className="p-4" style={{ borderBottom: '1px solid var(--card-border)' }}>
+                <h2 className="text-lg font-semibold text-white">Recent Signals ({signals.length})</h2>
               </div>
 
               {loading ? (
-                <div className="p-8 text-center text-gray-500">Loading...</div>
+                <div className="p-8 text-center" style={{ color: 'var(--muted)' }}>Loading...</div>
               ) : signals.length === 0 ? (
-                <div className="p-8 text-center text-gray-500">
+                <div className="p-8 text-center" style={{ color: 'var(--muted)' }}>
                   No signals yet. Add one manually or scan an account.
                 </div>
               ) : (
-                <div className="divide-y">
+                <div>
                   {signals.map(signal => (
-                    <div key={signal.id} className="p-4">
+                    <div key={signal.id} className="p-4" style={{ borderBottom: '1px solid var(--card-border)' }}>
                       <div className="flex justify-between items-start">
                         <div className="flex-1">
                           <div className="flex items-center gap-2 mb-1">
-                            <span className="font-medium text-gray-900">
+                            <span className="font-medium text-white">
                               {signal.title}
                             </span>
                             {signal.is_manual && (
-                              <span className="text-xs bg-yellow-100 text-yellow-800 px-2 py-0.5 rounded">
+                              <span className="text-xs px-2 py-0.5 rounded"
+                                style={{ background: 'var(--warning)', color: 'black' }}>
                                 Manual
                               </span>
                             )}
                           </div>
-                          <div className="text-sm text-gray-500">
-                            <span className="font-medium">{getAccountName(signal.account_id)}</span>
+                          <div className="text-sm" style={{ color: 'var(--muted)' }}>
+                            <span className="font-medium" style={{ color: 'var(--accent)' }}>{getAccountName(signal.account_id)}</span>
                             {' • '}
                             <span className="capitalize">{signal.signal_type.replace('_', ' ')}</span>
                             {' • '}
@@ -292,14 +300,16 @@ export default function SignalsPage() {
                               href={signal.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="px-3 py-1 text-sm text-blue-600 hover:bg-blue-50 rounded"
+                              className="px-3 py-1 text-sm rounded-lg"
+                              style={{ background: 'var(--primary)', color: 'white' }}
                             >
                               View
                             </a>
                           )}
                           <button
                             onClick={() => deleteSignal(signal.id)}
-                            className="px-3 py-1 text-sm text-red-600 hover:bg-red-50 rounded"
+                            className="px-3 py-1 text-sm rounded-lg"
+                            style={{ color: 'var(--danger)' }}
                           >
                             Delete
                           </button>
