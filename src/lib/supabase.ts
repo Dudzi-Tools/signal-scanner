@@ -46,3 +46,14 @@ export type Setting = {
   created_at: string;
   updated_at: string;
 };
+
+export type SearchConfig = {
+  id: string;
+  name: string;
+  description: string | null;
+  search_template: string;
+  sites: string[];
+  keywords: string[];
+  is_active: boolean;
+  created_at: string;
+};

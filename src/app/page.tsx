@@ -87,11 +87,11 @@ export default function Home() {
                 Add Signals
               </Link>
               <Link
-                href="/keywords"
+                href="/search-config"
                 className="px-4 py-2 rounded-lg text-sm font-medium transition-colors"
-                style={{ background: 'var(--card-border)', color: 'var(--foreground)' }}
+                style={{ background: 'var(--warning)', color: 'black' }}
               >
-                Keywords
+                Search Config
               </Link>
               <Link
                 href="/settings"
