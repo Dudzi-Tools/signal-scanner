@@ -55,5 +55,6 @@ export type SearchConfig = {
   sites: string[];
   keywords: string[];
   is_active: boolean;
+  time_filter: string | null; // 'y' = last year, 'm' = last month, 'd' = last day, null = no filter
   created_at: string;
 };

@@ -80,16 +80,25 @@ export async function POST(request: NextRequest) {
         console.log(`[${config.name}] Searching: ${searchQuery}`);
 
         try {
+          // Build request body with optional time filter
+          const requestBody: { q: string; num: number; tbs?: string } = {
+            q: searchQuery,
+            num: 5
+          };
+
+          // Add time filter if configured
+          // tbs values: qdr:d (day), qdr:w (week), qdr:m (month), qdr:y (year)
+          if (config.time_filter) {
+            requestBody.tbs = `qdr:${config.time_filter}`;
+          }
+
           const response = await fetch('https://google.serper.dev/search', {
             method: 'POST',
             headers: {
               'X-API-KEY': serperApiKey,
               'Content-Type': 'application/json'
             },
-            body: JSON.stringify({
-              q: searchQuery,
-              num: 5
-            })
+            body: JSON.stringify(requestBody)
           });
 
           searchesRun++;

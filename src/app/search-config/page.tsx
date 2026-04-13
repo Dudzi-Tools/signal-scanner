@@ -51,6 +51,7 @@ export default function SearchConfigPage() {
       search_template: config.search_template,
       sites: config.sites,
       keywords: config.keywords,
+      time_filter: config.time_filter,
     });
     setIsAdding(false);
   }
@@ -64,6 +65,7 @@ export default function SearchConfigPage() {
       search_template: 'site:{site} "{account}"',
       sites: [],
       keywords: [],
+      time_filter: 'y', // Default to last year
     });
   }
 
@@ -82,6 +84,7 @@ export default function SearchConfigPage() {
           search_template: editForm.search_template,
           sites: editForm.sites || [],
           keywords: editForm.keywords || [],
+          time_filter: editForm.time_filter || null,
         })
         .select()
         .single();
@@ -102,6 +105,7 @@ export default function SearchConfigPage() {
           search_template: editForm.search_template,
           sites: editForm.sites || [],
           keywords: editForm.keywords || [],
+          time_filter: editForm.time_filter || null,
         })
         .eq('id', editingId);
 
@@ -222,6 +226,25 @@ export default function SearchConfigPage() {
                 </p>
               </div>
 
+              <div>
+                <label className="block text-sm font-medium text-white mb-1">Time Filter</label>
+                <select
+                  value={editForm.time_filter || ''}
+                  onChange={(e) => setEditForm({ ...editForm, time_filter: e.target.value || null })}
+                  className="w-full px-3 py-2 rounded-lg"
+                  style={{ background: 'var(--background)', border: '1px solid var(--card-border)', color: 'var(--foreground)' }}
+                >
+                  <option value="">No filter (all time)</option>
+                  <option value="d">Last 24 hours</option>
+                  <option value="w">Last week</option>
+                  <option value="m">Last month</option>
+                  <option value="y">Last year</option>
+                </select>
+                <p className="text-xs mt-1" style={{ color: 'var(--muted)' }}>
+                  Restrict results to recent content. Use "No filter" for things like case studies where older is fine.
+                </p>
+              </div>
+
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-white mb-1">Sites (one per line)</label>
@@ -315,6 +338,12 @@ export default function SearchConfigPage() {
                         <div className="mt-2 flex gap-4 text-xs" style={{ color: 'var(--muted)' }}>
                           <span>{config.sites.length} sites</span>
                           <span>{config.keywords.length} keywords</span>
+                          <span>
+                            {config.time_filter === 'd' ? 'Last 24h' :
+                             config.time_filter === 'w' ? 'Last week' :
+                             config.time_filter === 'm' ? 'Last month' :
+                             config.time_filter === 'y' ? 'Last year' : 'All time'}
+                          </span>
                         </div>
                       </div>
                     </div>
