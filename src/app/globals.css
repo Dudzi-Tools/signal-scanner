@@ -1,17 +1,27 @@
 @import "tailwindcss";
 
 :root {
-  --background: #0f1419;
-  --foreground: #e7e9ea;
-  --card-bg: #1a1f26;
-  --card-border: #2d3640;
-  --primary: #7c3aed;
-  --primary-hover: #8b5cf6;
-  --accent: #06b6d4;
-  --success: #10b981;
-  --warning: #f59e0b;
+  /* Cribl-inspired theme */
+  --background: #0a0e17;
+  --foreground: #f0f2f5;
+  --card-bg: #111827;
+  --card-border: #1f2937;
+
+  /* Cribl teal/cyan - their signature color */
+  --primary: #00d4aa;
+  --primary-hover: #00e6bb;
+
+  /* Supporting colors */
+  --accent: #3b82f6;
+  --success: #00d4aa;
+  --warning: #ff6b35;
   --danger: #ef4444;
-  --muted: #6b7280;
+  --muted: #9ca3af;
+
+  /* Additional Cribl colors */
+  --navy: #0a0e17;
+  --teal: #00d4aa;
+  --orange: #ff6b35;
 }
 
 @theme inline {
@@ -44,4 +54,9 @@ body {
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--muted);
+}
+
+/* Gradient accent for headers */
+.cribl-gradient {
+  background: linear-gradient(135deg, #00d4aa 0%, #3b82f6 100%);
 }
